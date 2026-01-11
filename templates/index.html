@@ -1,0 +1,61 @@
+<body>
+
+<h2>Megye kiválasztása</h2>
+
+<form method="post">
+    <select name="county" onchange="this.form.submit()" required>
+        <option value="">-- Válassz megyét --</option>
+        {% for county in counties %}
+            <option value="{{ county }}"
+                {% if county == selected_county %}selected{% endif %}>
+                {{ county }}
+            </option>
+        {% endfor %}
+    </select>
+
+    {% if cities %}
+        <h3>Település kiválasztása</h3>
+        <select name="city" required>
+            {% for city in cities %}
+                <option value="{{ city }}"
+                    {% if city == selected_city %}selected{% endif %}>
+                    {{ city }}
+                </option>
+            {% endfor %}
+        </select>
+        <button type="submit">Megjelenítés</button>
+    {% endif %}
+</form>
+
+<hr>
+
+{% if map_html %}
+<div id="map-wrapper" style="position: relative;">
+    {% if map_html %}
+      <div id="map-wrapper" style="position: relative;">
+          {{ map_html | safe }}
+      </div>
+    {% endif %}
+
+
+    <form method="post"
+          style="position:absolute; top:20px; right:20px; z-index:9999;
+                 background:white; padding:10px; border:1px solid #ccc;">
+        <input type="hidden" name="county" value="{{ selected_county }}">
+        <input type="hidden" name="city" value="{{ selected_city }}">
+
+        <strong>Amenity kiválasztása</strong><br><br>
+        <select name="amenity" onchange="this.form.submit()">
+            <option value="">-- válassz --</option>
+            {% for a in amenities %}
+                <option value="{{ a }}"
+                    {% if a == selected_amenity %}selected{% endif %}>
+                    {{ a }}
+                </option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
+{% endif %}
+
+</body>

@@ -1,0 +1,5 @@
+flask
+osmnx == 2.0.7
+networkx
+folium
+geopandas
