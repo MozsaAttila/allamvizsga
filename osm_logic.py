@@ -1,23 +1,17 @@
 import osmnx as ox
 import folium
+from urllib.parse import quote
+import networkx as nx
+
+from state import SELECTED_POINTS, ROUTE_POINTS
 
 ox.settings.log_console = False
 ox.settings.use_cache = True
 
 GRAPH_CACHE = {}
 AMENITY_CACHE = {}
-SELECTED_POINTS = set()
 
-ROMANIAN_COUNTIES = [
-    "Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud",
-    "Botoșani", "Brăila", "Brașov", "București", "Buzău",
-    "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna",
-    "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita",
-    "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș",
-    "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova",
-    "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman",
-    "Timiș", "Tulcea", "Vâlcea", "Vaslui", "Vrancea"
-]
+
 
 def get_cities_by_county(county_name):
     tags = {
@@ -107,8 +101,11 @@ def generate_city_map(city_name, amenity=None, county=None):
     )
     fig.add_child(m)
 
-    for lat, lon in SELECTED_POINTS:
-      folium.CircleMarker(
+    for p in SELECTED_POINTS:
+        lat = p["lat"]
+        lon = p["lon"]
+
+        folium.CircleMarker(
           location=[lat, lon],
           radius=7,
           color="green",
@@ -117,6 +114,22 @@ def generate_city_map(city_name, amenity=None, county=None):
           fill_opacity=0.9,
           tooltip="Kiválasztott pont"
       ).add_to(m)
+    
+    #utvonal
+    print("!!!!")
+    print(ROUTE_POINTS)
+    if ROUTE_POINTS:
+        route_geoms = build_route_geometry(city_name, ROUTE_POINTS)
+        if route_geoms:
+            for geom in route_geoms:
+                folium.GeoJson(
+                    geom,
+                    style_function=lambda _: {
+                        "color": "blue",
+                        "weight": 4,
+                        "opacity": 0.8
+                    }
+                ).add_to(m)
 
     if amenity:
         gdf = get_amenities_by_type(city_name, amenity)
@@ -126,11 +139,10 @@ def generate_city_map(city_name, amenity=None, county=None):
 
             lat, lon = row.geometry.y, row.geometry.x
 
-            if (lat, lon) in SELECTED_POINTS:
+            if any(p["lat"] == lat and p["lon"] == lon for p in SELECTED_POINTS):
               continue
 
-            is_selected = (lat, lon) in SELECTED_POINTS
-            color = "green" if is_selected else "red"
+            color = "red"
 
             name = row.get("name")
             street = row.get("addr:street")
@@ -141,10 +153,12 @@ def generate_city_map(city_name, amenity=None, county=None):
             housenumber = str(housenumber) if housenumber == housenumber else ""
 
             address = " ".join(p for p in [street, housenumber] if p)
+            safe_name = quote(name)
 
             keep_url = (
                 f"/keep_point?"
                 f"lat={lat}&lon={lon}"
+                f"&name={safe_name}"
                 f"&county={county}"
                 f"&city={city_name}"
                 f"&amenity={amenity}"
@@ -173,3 +187,24 @@ def generate_city_map(city_name, amenity=None, county=None):
             ).add_to(m)
 
     return fig
+
+def build_route_geometry(city_name, route_points):
+    if len(route_points) < 2:
+        return None
+
+    G = get_city_graph(city_name)
+    route_coords = []
+
+    for i in range(len(route_points) - 1):
+        p1 = route_points[i]
+        p2 = route_points[i + 1]
+
+        n1 = ox.distance.nearest_nodes(G, p1["lon"], p1["lat"])
+        n2 = ox.distance.nearest_nodes(G, p2["lon"], p2["lat"])
+
+        path = nx.shortest_path(G, n1, n2, weight="length")
+
+        edges = ox.utils_graph.route_to_gdf(G, path)
+        route_coords.extend(edges.geometry.tolist())
+
+    return route_coords

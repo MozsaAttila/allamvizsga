@@ -1,11 +1,21 @@
-from flask import Flask, redirect, render_template, request, url_for
+from flask import Flask, redirect, render_template, request, url_for, jsonify
+from state import SELECTED_POINTS, ROUTE_POINTS
 from osm_logic import (
-    ROMANIAN_COUNTIES,
-    SELECTED_POINTS,
     get_cities_by_county,
     generate_city_map,
     get_amenity_types
 )
+
+ROMANIAN_COUNTIES = [
+    "Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud",
+    "Botoșani", "Brăila", "Brașov", "București", "Buzău",
+    "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna",
+    "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita",
+    "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș",
+    "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova",
+    "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman",
+    "Timiș", "Tulcea", "Vâlcea", "Vaslui", "Vrancea"
+]
 
 app = Flask(__name__)
 
@@ -44,6 +54,7 @@ def index():
         selected_county=selected_county,
         selected_city=selected_city,
         selected_amenity=selected_amenity,
+        selected_points=SELECTED_POINTS,
         map_html=map_html
     )
 
@@ -51,11 +62,17 @@ def index():
 def keep_point():
     lat = float(request.args["lat"])
     lon = float(request.args["lon"])
+    name = request.args.get("name", "Ismeretlen hely")
     city = request.args["city"]
     amenity = request.args.get("amenity")
     county = request.args.get("county")
 
-    SELECTED_POINTS.add((lat, lon))
+    SELECTED_POINTS.append({
+        "lat": lat,
+        "lon": lon,
+        "name": name,
+        "amenity": amenity
+    })
 
     return redirect(url_for(
         "index",
@@ -64,6 +81,13 @@ def keep_point():
         amenity=amenity
     ))
 
+
+@app.route("/route", methods=["POST"])
+def build_route():
+    global ROUTE_POINTS
+    ROUTE_POINTS.clear()
+    ROUTE_POINTS.extend(request.json)
+    return jsonify({"status": "ok"})
 
 
 if __name__ == "__main__":
