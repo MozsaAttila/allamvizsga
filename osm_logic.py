@@ -179,7 +179,7 @@ def generate_city_map(city_name, amenity=None, county=None):
             <b>{name}</b><br>
             {address if address else "Cím nem elérhető"}<br><br>
             <a href="{keep_url}">
-                <button>MegtarT</button>
+                <button>Megtart</button>
             </a>
             """
 
@@ -225,7 +225,7 @@ def build_route_segments(G, route_points):
     Visszaad egy listát szakaszokról:
     [
       {
-        "geometry": LineString,
+        "geometry": LineString(geometriai alakzat),
         "length": méter,
         "streets": [utcanév1, utcanév2, ...]
       },

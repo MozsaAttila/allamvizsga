@@ -96,6 +96,11 @@
 
         <hr>
         <button onclick="sendRouteOrder()">🧭 Útvonal rajzolása</button>
+        {% if total_length > 0 %}
+            <hr>
+            <b>Teljes útvonal:</b><br>
+            {{ total_length }} m
+        {% endif %}
 
         <script>
         function sendRouteOrder() {

@@ -1,9 +1,11 @@
 from flask import Flask, redirect, render_template, request, url_for, jsonify
 from state import SELECTED_POINTS, ROUTE_POINTS
 from osm_logic import (
+    build_route_segments,
     get_cities_by_county,
     generate_city_map,
-    get_amenity_types
+    get_amenity_types,
+    get_city_graph
 )
 
 ROMANIAN_COUNTIES = [
@@ -46,6 +48,12 @@ def index():
       )
       map_html = fig.render()
 
+    total_length = 0
+    if ROUTE_POINTS:
+        G = get_city_graph(selected_city)
+        segments = build_route_segments(G, ROUTE_POINTS)
+        total_length = round(sum(seg["length"] for seg in segments), 1)
+
     return render_template(
         "index.html",
         counties=ROMANIAN_COUNTIES,
@@ -55,6 +63,7 @@ def index():
         selected_city=selected_city,
         selected_amenity=selected_amenity,
         selected_points=SELECTED_POINTS,
+        total_length=total_length,
         map_html=map_html
     )
 
